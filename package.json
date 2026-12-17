@@ -13,7 +13,8 @@
     "date-fns": "^4.4.0",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tsdav": "^2.5.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -1,21 +1,16 @@
-import { format, startOfWeek, endOfWeek, addDays, isSameDay } from 'date-fns'
-
-interface CalendarEvent {
-  id: string
-  title: string
-  date: Date
-  category?: string
-}
+import { format, startOfWeek, endOfWeek, addDays, isSameDay } from 'date-fns';
+import type { Calendar, CalendarEvent } from '../lib/icloud';
 
 interface CalendarViewProps {
-  events: CalendarEvent[]
-  selectedDate: Date
+  events: CalendarEvent[];
+  calendars: Calendar[];
+  selectedDate: Date;
 }
 
-export function CalendarView({ events, selectedDate }: CalendarViewProps) {
-  const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 })
-  const weekEnd = endOfWeek(selectedDate, { weekStartsOn: 1 })
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+export function CalendarView({ events, calendars, selectedDate }: CalendarViewProps) {
+  const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
+  const weekEnd = endOfWeek(selectedDate, { weekStartsOn: 1 });
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   return (
     <div className="flex-1 p-6">
@@ -32,14 +27,23 @@ export function CalendarView({ events, selectedDate }: CalendarViewProps) {
         <button className="pill">Month</button>
       </div>
 
-      {/* Category filters */}
-      <div className="flex gap-2 mb-6 flex-wrap">
-        {['Work', 'Family', 'Sport', 'Goals'].map((cat) => (
-          <button key={cat} className="category-pill">
-            {cat}
-          </button>
-        ))}
-      </div>
+      {/* Calendar list */}
+      {calendars.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-sm font-semibold text-gray-400 mb-2">Your Calendars</h3>
+          <div className="flex gap-2 flex-wrap">
+            {calendars.map((cal) => (
+              <div key={cal.url} className="category-pill flex items-center gap-2">
+                <span 
+                  className="w-3 h-3 rounded-full" 
+                  style={{ backgroundColor: cal.calendarColor || '#4a9eff' }}
+                ></span>
+                {cal.displayName}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Calendar grid */}
       <div className="glass-card p-4">
@@ -58,10 +62,17 @@ export function CalendarView({ events, selectedDate }: CalendarViewProps) {
               {/* Events for this day */}
               <div className="space-y-1">
                 {events
-                  .filter((e) => isSameDay(e.date, day))
+                  .filter((e) => {
+                    const eventDate = new Date(e.dtstart);
+                    return isSameDay(eventDate, day);
+                  })
                   .map((event) => (
-                    <div key={event.id} className="event-chip text-xs">
-                      {event.title}
+                    <div 
+                      key={event.uid} 
+                      className="event-chip text-xs cursor-pointer hover:opacity-80"
+                      title={`${event.summary}${event.location ? ' - ' + event.location : ''}`}
+                    >
+                      {event.summary}
                     </div>
                   ))}
               </div>
@@ -83,6 +94,13 @@ export function CalendarView({ events, selectedDate }: CalendarViewProps) {
           </div>
         ))}
       </div>
+
+      {/* Event count */}
+      {events.length > 0 && (
+        <div className="mt-6 text-center text-sm text-gray-400">
+          {events.length} event{events.length !== 1 ? 's' : ''} loaded from iCloud
+        </div>
+      )}
     </div>
-  )
+  );
 }

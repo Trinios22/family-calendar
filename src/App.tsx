@@ -1,34 +1,51 @@
-import { useState } from 'react'
-import { Sidebar } from './components/Sidebar'
-import { CalendarView } from './components/CalendarView'
+import { useState } from 'react';
+import { Sidebar } from './components/Sidebar';
+import { CalendarView } from './components/CalendarView';
+import { useICalDAV } from './hooks/useICalDAV';
 
 function App() {
-  const [activeNav, setActiveNav] = useState('week')
-  const [selectedDate] = useState(new Date())
+  const [activeNav, setActiveNav] = useState('week');
+  const [selectedDate] = useState(new Date());
+  const { calendars, events, loading, error } = useICalDAV();
 
-  // Mock events - will be replaced with iCloud sync
-  const mockEvents = [
-    { id: '1', title: 'dentist Tue 4pm', date: new Date(), category: 'Health' },
-    { id: '2', title: 'team call tomorrow 11:30-12', date: addDays(new Date(), 1), category: 'Work' },
-    { id: '3', title: 'yoga Friday', date: addDays(new Date(), 4), category: 'Sport' },
-  ]
+  if (loading) {
+    return (
+      <div className="flex h-screen bg-navy-900 items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
+          <p className="text-gray-400">Loading your calendars...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex h-screen bg-navy-900 items-center justify-center">
+        <div className="glass-card p-8 max-w-md text-center">
+          <h2 className="text-xl font-bold mb-4 text-red-400">Connection Error</h2>
+          <p className="text-gray-300 mb-4">{error}</p>
+          <p className="text-sm text-gray-400">
+            Make sure your Cloudflare Worker is deployed and configured with your iCloud credentials.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-navy-900">
       <Sidebar activeItem={activeNav} onItemClick={setActiveNav} />
       
       <main className="flex-1 overflow-auto">
-        <CalendarView events={mockEvents} selectedDate={selectedDate} />
+        <CalendarView 
+          events={events} 
+          calendars={calendars}
+          selectedDate={selectedDate} 
+        />
       </main>
     </div>
-  )
+  );
 }
 
-// Helper function for mock data
-function addDays(date: Date, days: number): Date {
-  const result = new Date(date)
-  result.setDate(result.getDate() + days)
-  return result
-}
-
-export default App
+export default App;

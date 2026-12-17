@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --color-glass: rgba(255, 255, 255, 0.05);
+  --color-glass-border: rgba(255, 255, 255, 0.1);
+  --color-navy-900: #0a0e1a;
+  --color-navy-800: #0f1629;
+  --color-navy-700: #151d35;
+  --color-navy-600: #1a2540;
+  --color-accent: #4a9eff;
+  --color-accent-glow: rgba(74, 158, 255, 0.4);
+}
+
+body {
+  background: var(--color-navy-900);
+  color: white;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.glass-card {
+  background: var(--color-glass);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--color-glass-border);
+  border-radius: 16px;
+}
+
+.nav-item {
+  transition: all 0.2s ease;
+}
+
+.nav-item:hover {
+  background: rgba(74, 158, 255, 0.1);
+}
+
+.nav-item.active {
+  background: linear-gradient(135deg, #4a9eff 0%, #6366f1 100%);
+  box-shadow: 0 0 20px var(--color-accent-glow);
+}
+
+.pill {
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.pill.active {
+  background: white;
+  color: var(--color-navy-900);
+}
+
+.pill:not(.active) {
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-border);
+}
+
+.event-chip {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: linear-gradient(135deg, rgba(74, 158, 255, 0.2) 0%, rgba(99, 102, 241, 0.2) 100%);
+  border: 1px solid rgba(74, 158, 255, 0.3);
+}
+
+.category-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-border);
+}

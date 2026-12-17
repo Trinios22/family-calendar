@@ -1,32 +1,68 @@
-# React + TypeScript + Vite
+# Family Calendar App
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A modern family calendar web app with iCloud sync, built with React + TypeScript + Tailwind CSS.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- 📅 Week/Month calendar views
+- 👨‍👩‍👧‍👦 Family calendar sharing
+- 🔄 iCloud CalDAV sync (coming soon)
+- 🎨 Modern glassmorphism UI matching Yanny Planner design
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Frontend**: React 19 + TypeScript
+- **Styling**: Tailwind CSS 4
+- **Build Tool**: Vite
+- **Calendar Logic**: date-fns
+- **Icons**: Lucide React
 
-## Expanding the Oxlint configuration
+## Getting Started
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+```bash
+# Install dependencies
+npm install
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+# Run development server
+npm run dev
+
+# Build for production
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Deployment
+
+### Deploy to Cloudflare Pages
+
+1. Push this repository to GitHub
+2. Connect your GitHub account to Cloudflare Pages
+3. Set build command: `npm run build`
+4. Set output directory: `dist`
+5. Deploy!
+
+### Environment Variables
+
+For iCloud sync (future), you'll need:
+- `ICLOUD_USERNAME`: Your iCloud email
+- `ICLOUD_APP_PASSWORD`: App-specific password (not your main password)
+
+## Project Structure
+
+```
+src/
+├── components/
+│   ├── Sidebar.tsx      # Navigation sidebar
+│   └── CalendarView.tsx # Main calendar component
+├── lib/                 # Utility functions (for iCloud sync)
+├── App.tsx              # Main app component
+├── main.tsx             # Entry point
+└── index.css            # Tailwind + custom styles
+```
+
+## Next Steps
+
+- [ ] Implement iCloud CalDAV connection via Cloudflare Workers
+- [ ] Add family member management
+- [ ] Event creation/editing
+- [ ] Push notifications for reminders
+- [ ] Mobile responsive improvements

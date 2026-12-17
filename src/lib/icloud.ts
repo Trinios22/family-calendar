@@ -16,27 +16,56 @@ export interface CalendarEvent {
   calendarName: string;
 }
 
-const WORKER_URL = import.meta.env.VITE_WORKER_URL || 'https://icloud-caldav-proxy.david-tamsin.workers.dev';
+const WORKER_URL = import.meta.env.VITE_WORKER_URL || 'https://family-calendars.david-tamsin.workers.dev';
 
 export async function fetchCalendars(): Promise<Calendar[]> {
-  const response = await fetch(`${WORKER_URL}/calendars`);
-  if (!response.ok) {
-    throw new Error('Failed to fetch calendars');
+  try {
+    const response = await fetch(`${WORKER_URL}/calendars`);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    console.log('Raw calendar data from worker:', data);
+    
+    // Ensure we always return an array
+    if (!Array.isArray(data)) {
+      console.warn('Worker returned non-array data:', data);
+      return [];
+    }
+    
+    return data;
+  } catch (error) {
+    console.error('Error fetching calendars:', error);
+    throw error;
   }
-  return response.json();
 }
 
 export async function fetchEvents(calendarUrl: string): Promise<CalendarEvent[]> {
-  const encodedUrl = encodeURIComponent(calendarUrl);
-  const response = await fetch(`${WORKER_URL}/events/${encodedUrl}`);
-  if (!response.ok) {
-    throw new Error('Failed to fetch events');
+  try {
+    const encodedUrl = encodeURIComponent(calendarUrl);
+    const response = await fetch(`${WORKER_URL}/events/${encodedUrl}`);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    console.log('Raw event data from worker:', data);
+    
+    // Ensure we always return an array
+    if (!Array.isArray(data)) {
+      console.warn('Worker returned non-array event data:', data);
+      return [];
+    }
+    
+    // Parse ICS data into structured events
+    return data.map((raw: any) => parseICalEvent(raw, calendarUrl));
+  } catch (error) {
+    console.error(`Error fetching events for ${calendarUrl}:`, error);
+    throw error;
   }
-  
-  const rawEvents = await response.json();
-  
-  // Parse ICS data into structured events
-  return rawEvents.map((raw: any) => parseICalEvent(raw, calendarUrl));
 }
 
 function parseICalEvent(raw: any, calendarUrl: string): CalendarEvent {

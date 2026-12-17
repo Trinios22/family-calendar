@@ -14,24 +14,34 @@ export function useICalDAV() {
         setLoading(true);
         setError(null);
         
+        console.log('Fetching calendars...');
         // Fetch all calendars
         const cals = await fetchCalendars();
-        setCalendars(cals);
+        console.log('Calendars fetched:', cals);
+        setCalendars(Array.isArray(cals) ? cals : []);
         
         // Fetch events from each calendar
         const allEvents: CalendarEvent[] = [];
-        for (const cal of cals) {
-          try {
-            const calEvents = await fetchEvents(cal.url);
-            allEvents.push(...calEvents);
-          } catch (err) {
-            console.error(`Failed to fetch events for ${cal.displayName}:`, err);
+        if (Array.isArray(cals)) {
+          for (const cal of cals) {
+            try {
+              console.log(`Fetching events for ${cal.displayName}...`);
+              const calEvents = await fetchEvents(cal.url);
+              console.log(`Events fetched for ${cal.displayName}:`, calEvents);
+              if (Array.isArray(calEvents)) {
+                allEvents.push(...calEvents);
+              }
+            } catch (err) {
+              console.error(`Failed to fetch events for ${cal.displayName}:`, err);
+            }
           }
         }
         
+        console.log('All events:', allEvents);
         setEvents(allEvents);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load calendars');
+        const errorMsg = err instanceof Error ? err.message : 'Failed to load calendars';
+        setError(errorMsg);
         console.error('Error loading iCloud data:', err);
       } finally {
         setLoading(false);

@@ -22,7 +22,7 @@ export default {
       if (url.pathname === '/health') {
         return new Response(JSON.stringify({
           status: 'ok',
-          version: 'cli-deploy-3',
+          version: 'cli-deploy-5',
           hasCredentials: !!(env.ICLOUD_USERNAME && env.ICLOUD_APP_PASSWORD),
         }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -122,29 +122,41 @@ export default {
         });
       }
 
-      // Fetch events from a specific calendar
+      // Fetch events from a specific calendar with date range AND actual event data
       if (url.pathname.startsWith('/events/')) {
         const calendarPath = decodeURIComponent(url.pathname.replace('/events/', ''));
         const calendarUrl = `https://caldav.icloud.com${calendarPath}`;
+        
+        // Get date range from query params, default to last 30 days and next 90 days
+        const startDate = url.searchParams.get('start') || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+        const endDate = url.searchParams.get('end') || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
+        
+        // Format dates for CalDAV (YYYYMMDDTHHMMSSZ)
+        const startCalDAV = startDate.replace(/[-:]/g, '').split('.')[0] + 'Z';
+        const endCalDAV = endDate.replace(/[-:]/g, '').split('.')[0] + 'Z';
 
         const response = await fetch(calendarUrl, {
           method: 'REPORT',
-          headers: davHeaders,
+          headers: { ...davHeaders, 'Depth': '1' },
           body: `<?xml version="1.0" encoding="utf-8" ?>
                  <c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
                    <d:prop>
                      <d:getetag />
+                     <c:calendar-data />
                    </d:prop>
                    <c:filter>
                      <c:comp-filter name="VCALENDAR">
-                       <c:comp-filter name="VEVENT" />
+                       <c:comp-filter name="VEVENT">
+                         <c:time-range start="${startCalDAV}" end="${endCalDAV}"/>
+                       </c:comp-filter>
                      </c:comp-filter>
                    </c:filter>
                  </c:calendar-query>`,
         });
 
         if (!response.ok) {
-          throw new Error(`Event fetch failed: ${response.status}`);
+          const errorText = await response.text();
+          throw new Error(`Event fetch failed: ${response.status} - ${errorText}`);
         }
 
         const xmlText = await response.text();

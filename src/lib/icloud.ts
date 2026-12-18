@@ -63,21 +63,26 @@ export async function fetchCalendars(): Promise<Calendar[]> {
 export async function fetchEvents(calendarUrl: string, calendarName: string, calendarColor: string): Promise<CalendarEvent[]> {
   try {
     const encodedUrl = encodeURIComponent(calendarUrl);
-    const response = await fetch(`${WORKER_URL}/events/${encodedUrl}`);
+    
+    // Use date range for current week (Dec 14-21, 2026)
+    const startDate = '2026-12-14T00:00:00Z';
+    const endDate = '2026-12-21T00:00:00Z';
+    
+    const response = await fetch(`${WORKER_URL}/events/${encodedUrl}?start=${startDate}&end=${endDate}`);
     
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
     
     const data = await response.json();
-    console.log(`Raw event data for ${calendarName}:`, data);
+    console.log(`Raw event data for ${calendarName}:`, data.data?.substring(0, 200) + '...');
     
     if (!data.data) {
       return [];
     }
     
-    // Parse ICS data using ical.js
-    const events = parseICalEvents(data.data, calendarUrl, calendarName, calendarColor);
+    // Parse the XML response to extract calendar-data elements
+    const events = parseCalDAVResponse(data.data, calendarUrl, calendarName, calendarColor);
     console.log(`Parsed events for ${calendarName}:`, events.length);
     
     return events;
@@ -87,29 +92,46 @@ export async function fetchEvents(calendarUrl: string, calendarName: string, cal
   }
 }
 
-function parseICalEvents(icsData: string, calendarUrl: string, calendarName: string, calendarColor: string): CalendarEvent[] {
+function parseCalDAVResponse(xmlData: string, calendarUrl: string, calendarName: string, calendarColor: string): CalendarEvent[] {
   try {
-    const jcal = ICAL.parse(icsData);
-    const comp = new ICAL.Component(jcal);
-    const vevents = comp.getAllSubcomponents('vevent');
+    const events: CalendarEvent[] = [];
     
-    return vevents.map((vevent: any) => {
-      const event = new ICAL.Event(vevent);
+    // Extract all calendar-data CDATA sections
+    const calendarDataRegex = /<calendar-data[^>]*><!\[CDATA\[(.*?)\]\]><\/calendar-data>/gs;
+    let match;
+    
+    while ((match = calendarDataRegex.exec(xmlData)) !== null) {
+      const icsData = match[1];
       
-      return {
-        uid: event.uid,
-        summary: event.summary || 'Untitled',
-        dtstart: event.startDate.toJSDate(),
-        dtend: event.endDate.toJSDate(),
-        location: event.location,
-        description: event.description,
-        calendarUrl,
-        calendarName,
-        calendarColor,
-      };
-    });
+      try {
+        // Parse ICS data using ical.js
+        const jcal = ICAL.parse(icsData);
+        const comp = new ICAL.Component(jcal);
+        const vevents = comp.getAllSubcomponents('vevent');
+        
+        vevents.forEach((vevent: any) => {
+          const event = new ICAL.Event(vevent);
+          
+          events.push({
+            uid: event.uid,
+            summary: event.summary || 'Untitled',
+            dtstart: event.startDate.toJSDate(),
+            dtend: event.endDate.toJSDate(),
+            location: event.location,
+            description: event.description,
+            calendarUrl,
+            calendarName,
+            calendarColor,
+          });
+        });
+      } catch (icsError) {
+        console.error('Error parsing ICS data:', icsError);
+      }
+    }
+    
+    return events;
   } catch (error) {
-    console.error('Error parsing ICS data:', error);
+    console.error('Error parsing CalDAV response:', error);
     return [];
   }
 }

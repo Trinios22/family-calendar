@@ -1,10 +1,7 @@
-name = "icloud-caldav-proxy"
-main = "src/index.ts"
+name = "family-calendars"
+main = "src/index.js"
 compatibility_date = "2024-01-01"
-
-# Environment variables (set these in Cloudflare dashboard)
-# ICLOUD_USERNAME = your iCloud email
-# ICLOUD_APP_PASSWORD = app-specific password from appleid.apple.com
 
 [vars]
 ICLOUD_BASE_URL = "https://caldav.icloud.com"
+ICLOUD_USERNAME = "AudexDavid@telenet.be"

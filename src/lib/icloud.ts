@@ -1,22 +1,36 @@
+import ICAL from 'ical.js';
+
 export interface Calendar {
   url: string;
   displayName: string;
   calendarColor?: string;
-  components?: string[];
 }
 
 export interface CalendarEvent {
   uid: string;
   summary: string;
-  dtstart: string;
-  dtend: string;
+  dtstart: Date;
+  dtend: Date;
   location?: string;
   description?: string;
   calendarUrl: string;
   calendarName: string;
+  calendarColor: string;
 }
 
 const WORKER_URL = import.meta.env.VITE_WORKER_URL || 'https://family-calendars.david-tamsin.workers.dev';
+
+// Color palette for calendars
+const CALENDAR_COLORS = [
+  '#4a9eff', // blue
+  '#ff6b6b', // red
+  '#51cf66', // green
+  '#ffd43b', // yellow
+  '#845ef7', // purple
+  '#ff8787', // pink
+  '#20c997', // teal
+  '#fd7e14', // orange
+];
 
 export async function fetchCalendars(): Promise<Calendar[]> {
   try {
@@ -35,14 +49,18 @@ export async function fetchCalendars(): Promise<Calendar[]> {
       return [];
     }
     
-    return data;
+    // Assign colors to calendars
+    return data.map((cal: any, index: number) => ({
+      ...cal,
+      calendarColor: cal.calendarColor || CALENDAR_COLORS[index % CALENDAR_COLORS.length],
+    }));
   } catch (error) {
     console.error('Error fetching calendars:', error);
     throw error;
   }
 }
 
-export async function fetchEvents(calendarUrl: string): Promise<CalendarEvent[]> {
+export async function fetchEvents(calendarUrl: string, calendarName: string, calendarColor: string): Promise<CalendarEvent[]> {
   try {
     const encodedUrl = encodeURIComponent(calendarUrl);
     const response = await fetch(`${WORKER_URL}/events/${encodedUrl}`);
@@ -52,69 +70,58 @@ export async function fetchEvents(calendarUrl: string): Promise<CalendarEvent[]>
     }
     
     const data = await response.json();
-    console.log('Raw event data from worker:', data);
+    console.log(`Raw event data for ${calendarName}:`, data);
     
-    // Ensure we always return an array
-    if (!Array.isArray(data)) {
-      console.warn('Worker returned non-array event data:', data);
+    if (!data.data) {
       return [];
     }
     
-    // Parse ICS data into structured events
-    return data.map((raw: any) => parseICalEvent(raw, calendarUrl));
+    // Parse ICS data using ical.js
+    const events = parseICalEvents(data.data, calendarUrl, calendarName, calendarColor);
+    console.log(`Parsed events for ${calendarName}:`, events.length);
+    
+    return events;
   } catch (error) {
-    console.error(`Error fetching events for ${calendarUrl}:`, error);
+    console.error(`Error fetching events for ${calendarName}:`, error);
     throw error;
   }
 }
 
-function parseICalEvent(raw: any, calendarUrl: string): CalendarEvent {
-  // Simple ICS parsing - in production you'd use a proper library like ical.js
-  const data = raw.data || '';
-  
-  const summary = extractField(data, 'SUMMARY') || 'Untitled';
-  const dtstart = extractField(data, 'DTSTART') || '';
-  const dtend = extractField(data, 'DTEND') || '';
-  const location = extractField(data, 'LOCATION') || undefined;
-  const description = extractField(data, 'DESCRIPTION') || undefined;
-  const uid = extractField(data, 'UID') || Math.random().toString(36);
-  
-  return {
-    uid,
-    summary,
-    dtstart,
-    dtend,
-    location,
-    description,
-    calendarUrl,
-    calendarName: raw.displayName || 'Calendar',
-  };
-}
-
-function extractField(icsData: string, field: string): string | null {
-  const regex = new RegExp(`^${field}[^:]*:(.*)$`, 'm');
-  const match = icsData.match(regex);
-  return match ? match[1].trim() : null;
-}
-
-export function formatEventTime(dateString: string): string {
-  if (!dateString) return '';
-  
-  // Handle ICS date formats like "20241217T140000Z" or "20241217"
-  const clean = dateString.replace(/[TZ]/g, '');
-  
-  if (clean.length === 8) {
-    // All-day event
-    return 'All day';
-  }
-  
-  if (clean.length >= 13) {
-    // Timed event - extract time portion
-    const hour = clean.slice(9, 11);
-    const minute = clean.slice(11, 13);
+function parseICalEvents(icsData: string, calendarUrl: string, calendarName: string, calendarColor: string): CalendarEvent[] {
+  try {
+    const jcal = ICAL.parse(icsData);
+    const comp = new ICAL.Component(jcal);
+    const vevents = comp.getAllSubcomponents('vevent');
     
-    return `${hour}:${minute}`;
+    return vevents.map((vevent: any) => {
+      const event = new ICAL.Event(vevent);
+      
+      return {
+        uid: event.uid,
+        summary: event.summary || 'Untitled',
+        dtstart: event.startDate.toJSDate(),
+        dtend: event.endDate.toJSDate(),
+        location: event.location,
+        description: event.description,
+        calendarUrl,
+        calendarName,
+        calendarColor,
+      };
+    });
+  } catch (error) {
+    console.error('Error parsing ICS data:', error);
+    return [];
   }
-  
-  return dateString;
+}
+
+export function formatEventTime(date: Date): string {
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+export function formatEventDate(date: Date): string {
+  return date.toLocaleDateString([], { 
+    weekday: 'short', 
+    month: 'short', 
+    day: 'numeric' 
+  });
 }

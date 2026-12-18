@@ -26,8 +26,8 @@ export function useICalDAV() {
           for (const cal of cals) {
             try {
               console.log(`Fetching events for ${cal.displayName}...`);
-              const calEvents = await fetchEvents(cal.url);
-              console.log(`Events fetched for ${cal.displayName}:`, calEvents);
+              const calEvents = await fetchEvents(cal.url, cal.displayName, cal.calendarColor || '#4a9eff');
+              console.log(`Events fetched for ${cal.displayName}:`, calEvents.length);
               if (Array.isArray(calEvents)) {
                 allEvents.push(...calEvents);
               }
@@ -37,7 +37,7 @@ export function useICalDAV() {
           }
         }
         
-        console.log('All events:', allEvents);
+        console.log('All events:', allEvents.length);
         setEvents(allEvents);
       } catch (err) {
         const errorMsg = err instanceof Error ? err.message : 'Failed to load calendars';
